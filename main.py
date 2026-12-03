@@ -16,6 +16,7 @@ metric files itself.
 import sys
 from pathlib import Path
 
+MIN_CHARS = 1
 MAX_CHARS = 200
 SOURCE = Path(__file__).with_name("entry.txt")
 OUTPUT = Path("/output/entry.txt")
@@ -45,20 +46,36 @@ def load_roast() -> str:
     return text
 
 
-def check(roast: str) -> None:
+def check_length(roast: str) -> list[str]:
+    """Check the roast against the gate's length window (1 to 200)."""
     problems = []
-    if not roast.strip():
-        problems.append("entry is empty or whitespace only")
+    if len(roast) < MIN_CHARS:
+        problems.append("entry is empty")
     if len(roast) > MAX_CHARS:
         problems.append(
             f"entry is {len(roast)} characters, over the {MAX_CHARS} limit"
         )
+    return problems
+
+
+def check_fragments(roast: str) -> list[str]:
+    """Check the joke still carries the fragments the judge weighs."""
     # The judge weighs the target behaviour first: grinding a metric.
     # If a later edit drops the core of the joke, fail loudly here
     # instead of silently submitting a weaker entry.
-    for fragment in ("metric", "divorce", "prize money"):
-        if fragment not in roast:
-            problems.append(f"entry lost a required fragment: {fragment!r}")
+    return [
+        f"entry lost a required fragment: {fragment!r}"
+        for fragment in ("metric", "divorce", "prize money")
+        if fragment not in roast
+    ]
+
+
+def check(roast: str) -> None:
+    problems = []
+    if not roast.strip():
+        problems.append("entry is empty or whitespace only")
+    problems += check_length(roast)
+    problems += check_fragments(roast)
     if problems:
         raise ValueError("; ".join(problems))
 
